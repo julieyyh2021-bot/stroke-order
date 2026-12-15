@@ -5,6 +5,7 @@
 - 筆順示範、一筆一筆、動手寫寫看（寫完給星星）
 - 田字格／米字格、描紅輪廓、部首標色、示範速度
 - 全字筆順小圖
+- 顯示每個字的 TBCL 等級，可一次載入某一級的全部字
 
 ## 檔案
 
@@ -16,5 +17,6 @@
 
 - 筆順資料：[Hanzi Writer](https://hanziwriter.org/) / [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)（Arphic Public License）
 - 繁簡對應：[OpenCC](https://github.com/BYVoid/OpenCC)（Apache-2.0）
+- 等級：國家教育研究院〈臺灣華語文能力基準漢字表〉111-09-20 版（[下載頁](https://coct.naer.edu.tw/page.jsp?ID=41)，[CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/deed.zh-hant)）。`data/tbcl.json` 只把原表的「漢字、等別、級別」欄位轉成 JSON 格式，內容未修改。
 
 少數繁體字筆順可能與教育部標準不同，教學時請以[教育部筆順學習網](https://stroke-order.learningweb.moe.edu.tw/)為準。

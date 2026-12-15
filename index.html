@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>聲動中文筆順網</title>
-<meta name="claude:search" content="A Chinese character stroke-order practice page for students, covering both traditional and simplified characters. Type a character in either form and see the traditional and simplified versions side by side, watch each stroke animate on a square writing grid, step through strokes, then trace the character with mouse or finger and get stars. Similar to a Chinese stroke order dictionary or handwriting practice sheet.">
+<meta name="claude:search" content="A Chinese character stroke-order practice page for students, covering both traditional and simplified characters. Type a character in either form and see the traditional and simplified versions side by side, watch each stroke animate on a square writing grid, step through strokes, then trace the character with mouse or finger and get stars. Each character shows its TBCL proficiency level, and a whole level's character list can be loaded for practice. Similar to a Chinese stroke order dictionary or handwriting practice sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -32,6 +32,11 @@ header p{margin:6px 0 0;color:var(--muted)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px}
 .chip{flex:none;position:relative;width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font:700 30px/1 "LXGW WenKai TC",serif}
 .chip.on{background:var(--ink);color:var(--bg)}
+.chip .lv{position:absolute;left:0;right:0;bottom:1px;font:500 10px/1 "Noto Sans TC",sans-serif;color:var(--muted)}
+.chip.on .lv{color:var(--bg)}
+.lvset{margin-top:8px}
+.lvset select{min-height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);padding:0 8px;font-size:16px;color:var(--ink);max-width:100%}
+.lvnote{font-size:12px;color:var(--muted);font-weight:400}
 .chip .st{position:absolute;right:-4px;top:-8px;font-size:12px;color:var(--red);background:var(--panel);border-radius:8px;padding:0 3px;line-height:16px;border:1px solid var(--red)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:10px 0 24px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
@@ -97,6 +102,7 @@ footer a{color:inherit}
   <button class="btn main" type="submit">開始練習</button>
 </form>
 <div class="sets" id="sets"><span>字組：</span></div>
+<div class="sets lvset"><label for="lvPick">TBCL 分級字表：</label><select id="lvPick"><option value="">選一個等級，載入整級的字</option></select></div>
 <div class="chips" id="chips"></div>
 
 <main>
@@ -118,7 +124,7 @@ footer a{color:inherit}
   <aside>
     <div class="card">
       <div class="big"><b id="bigCh">黑</b>
-        <dl><dt>繁體筆畫</dt><dd id="nT">–</dd><dt>簡體筆畫</dt><dd id="nS">–</dd><dt>練習成績</dt><dd id="score">還沒寫</dd></dl>
+        <dl><dt>繁體筆畫</dt><dd id="nT">–</dd><dt>簡體筆畫</dt><dd id="nS">–</dd><dt>TBCL 等級</dt><dd id="lv">–</dd><dt>練習成績</dt><dd id="score">還沒寫</dd></dl>
       </div>
       <div class="links">
         <button type="button" id="say">唸給我聽</button>
@@ -139,7 +145,9 @@ footer a{color:inherit}
 
 <section class="steps" id="strips"></section>
 
-<footer>筆順資料來自開源專案 Hanzi Writer / Make Me a Hanzi，繁簡對應來自 OpenCC。少數繁體字筆順可能與教育部標準不同，教學時請以
+<footer>筆順資料來自開源專案 Hanzi Writer / Make Me a Hanzi，繁簡對應來自 OpenCC。等級資料取自國家教育研究院
+<a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">臺灣華語文能力基準漢字表（111-09-20）</a>，依
+<a href="https://creativecommons.org/licenses/by-nd/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-ND 4.0</a> 授權使用，以繁體字查詢。少數繁體字筆順可能與教育部標準不同，教學時請以
 <a href="https://stroke-order.learningweb.moe.edu.tw/" target="_blank" rel="noopener">教育部筆順學習網</a> 為準。</footer>
 </div>
 
@@ -172,6 +180,24 @@ async function load(ch) {
 }
 let TS = { t: {}, s: {} };
 const tsReady = fetch('data/ts.json').then(r => r.json()).then(j => { TS = j; }).catch(() => {});
+let TB = {};
+fetch('data/tbcl.json').then(r => r.json()).then(j => {
+  TB = j;
+  const lvs = [], seen = {};
+  for (const [c, [g, lv]] of Object.entries(TB)) { if (!seen[lv]) { seen[lv] = []; lvs.push([g, lv]); } if (!seen[lv].includes(c) && !(TB[c][2].includes('／') && TB[c][2].split('／')[0] !== c)) seen[lv].push(c); }
+  TB_LISTS = seen;
+  $('#lvPick').insertAdjacentHTML('beforeend', lvs.map(([g, lv]) => `<option value="${esc(lv)}">${esc(g)}・${esc(lv)}（${seen[lv].length} 字）</option>`).join(''));
+  chips(); if (S.chars.length) showLevel();
+}).catch(() => {});
+let TB_LISTS = {};
+tsReady.then(() => chips());
+/* TBCL lists traditional characters, so look up the traditional form. */
+function tbcl(c) { const p = pair(c); return TB[p.t] || TB[c] || null; }
+function showLevel() {
+  const e = tbcl(S.chars[S.idx]);
+  $('#lv').innerHTML = e ? `${esc(e[0])}・${esc(e[1])}` + (e[2].length > 1 ? ` <span class="lvnote">（表列：${esc(e[2])}）</span>` : '') : '<span class="lvnote">不在 TBCL 3,100 字表內</span>';
+}
+$('#lvPick').addEventListener('change', e => { const l = TB_LISTS[e.target.value]; if (l) setChars(l.join('')); e.target.value = ''; });
 
 /* Work out the traditional and simplified forms of a typed character. */
 function forms(c) {
@@ -214,8 +240,8 @@ function setChars(text) {
 }
 function chips() {
   $('#chips').innerHTML = S.chars.map((c, i) => {
-    const sc = S.scores[c];
-    return `<button class="chip${i === S.idx ? ' on' : ''}" data-i="${i}" aria-label="練習 ${c}">${c}${sc ? `<span class="st">${'★'.repeat(sc)}</span>` : ''}</button>`;
+    const sc = S.scores[c], e = tbcl(c), lv = e ? e[1].replace(/^第|級$/g, '') : '';
+    return `<button class="chip${i === S.idx ? ' on' : ''}" data-i="${i}" aria-label="練習 ${c}${e ? '，TBCL ' + e[1] : ''}">${c}${sc ? `<span class="st">${'★'.repeat(sc)}</span>` : ''}${lv ? `<span class="lv">${esc(lv)}級</span>` : ''}</button>`;
   }).join('');
 }
 $('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { S.idx = +b.dataset.i; chips(); render(); } });
@@ -271,6 +297,7 @@ async function render() {
   $('#bigCh').innerHTML = same ? esc(p.t) : `${esc(p.t)}<span>${esc(p.s)}</span>`;
   $('#dict').href = 'https://www.moedict.tw/' + encodeURIComponent(p.t);
   $('#score').textContent = S.scores[c] ? '★'.repeat(S.scores[c]) : '還沒寫';
+  showLevel();
   S.panels = kinds.map(k => makePanel(k, k === 't' ? p.t : p.s, p));
   if (same) S.panels[0].el.querySelector('.tag').textContent = '繁體・簡體';
   $('#panels').style.setProperty('--n', S.panels.length);
