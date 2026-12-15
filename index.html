@@ -9,65 +9,67 @@
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffd84a,#191815);--ink:light-dark(#1b1a17,#f3efe4);--panel:light-dark(#fff,#262420);
---line:light-dark(#1b1a17,#5b564c);--red:light-dark(#d7262e,#ff5a5f);--blue:light-dark(#1f6fd1,#6aa8ff);
---grid:light-dark(#f2a3a6,#7a3a3d);--muted:light-dark(#5e5a50,#b9b2a2);--ghost:light-dark(#e6e1d6,#3d3a33)}
+--bg:light-dark(#14254a,#0b1530);--onbg:#f4eedf;--onbg2:light-dark(#c3cbe0,#a9b3cc);
+--ink:light-dark(#16203a,#ece6d6);--panel:light-dark(#fff,#16213d);--navy:light-dark(#14254a,#2a3c66);
+--line:light-dark(#14254a,#34466f);--red:light-dark(#8c1c3a,#d0577a);--gold:#d4ad3a;--goldt:light-dark(#8f6c0c,#e6c35a);
+--blue:light-dark(#2c6fc4,#78aef0);--grid:light-dark(#e2b4c1,#5a2c40);--muted:light-dark(#5d6475,#a7adbd);--ghost:light-dark(#e4e2dc,#2c3657)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-header{padding:20px 0 8px}
-h1{font:700 clamp(32px,5vw,48px)/1.05 "LXGW WenKai TC",serif;margin:0}
-header p{margin:6px 0 0;color:var(--muted)}
+header{padding:20px 0 8px;border-bottom:3px solid var(--gold);margin-bottom:6px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "LXGW WenKai TC",serif;margin:0;color:var(--gold)}
+header p{margin:6px 0 8px;color:var(--onbg2)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
 .bar input{flex:1 1 220px;min-height:48px;font-size:20px;padding:6px 14px;border:2px solid var(--line);border-radius:12px;background:var(--panel)}
 .btn{min-height:44px;padding:6px 16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700}
 .btn.main{background:var(--red);border-color:var(--red);color:#fff}
 .btn:disabled{opacity:.4;cursor:default}
-.sets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
-.sets button{min-height:36px;padding:2px 12px;border-radius:99px;border:1.5px solid var(--line);background:transparent;font-size:14px;color:var(--ink)}
+.sets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--onbg2)}
+.sets button{min-height:36px;padding:2px 12px;border-radius:99px;border:1.5px solid var(--gold);background:transparent;font-size:14px;color:var(--onbg)}
+.sets button:hover{background:var(--gold);color:#14254a}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px}
 .chip{flex:none;position:relative;width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font:700 30px/1 "LXGW WenKai TC",serif}
-.chip.on{background:var(--ink);color:var(--bg)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#14254a}
 .chip .lv{position:absolute;left:0;right:0;bottom:1px;font:500 10px/1 "Noto Sans TC",sans-serif;color:var(--muted)}
-.chip.on .lv{color:var(--bg)}
+.chip.on .lv{color:#14254a}
 .lvset{margin-top:8px}
 .lvset select{min-height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);padding:0 8px;font-size:16px;color:var(--ink);max-width:100%}
 .lvnote{font-size:12px;color:var(--muted);font-weight:400}
-.chip .st{position:absolute;right:-4px;top:-8px;font-size:12px;color:var(--red);background:var(--panel);border-radius:8px;padding:0 3px;line-height:16px;border:1px solid var(--red)}
+.chip .st{position:absolute;right:-4px;top:-8px;font-size:12px;color:var(--gold);background:var(--navy);border-radius:8px;padding:0 3px;line-height:16px;border:1px solid var(--gold)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:10px 0 24px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .stage{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button{flex:1 1 0;min-height:44px;border:2px solid var(--line);border-radius:12px;background:transparent;font-weight:700}
 .tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
-#views button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#views button.on{background:var(--navy);border-color:var(--navy);color:var(--gold)}
 #panels{display:grid;gap:16px;grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
 @media(max-width:520px){#panels{grid-template-columns:minmax(0,1fr)}}
 .ph{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px;min-height:36px}
 .tag{font-weight:700;color:#fff;background:var(--red);border-radius:8px;padding:2px 10px;font-size:15px}
-.pan.s .tag{background:var(--blue)}
+.pan.s .tag{background:var(--gold);color:#14254a}
 .ph .n{color:var(--muted);font-size:15px}
 .alts{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)}
 .alts button{min-width:36px;min-height:36px;border:1.5px solid var(--line);border-radius:8px;background:transparent;font:700 20px/1 "LXGW WenKai TC",serif}
-.alts button.on{background:var(--ink);color:var(--bg)}
+.alts button.on{background:var(--navy);color:var(--gold);border-color:var(--navy)}
 .board{position:relative;width:min(100%,560px);aspect-ratio:1;margin:0 auto;background:var(--panel);border:3px solid var(--red);border-radius:6px;touch-action:none}
-.pan.s .board{border-color:var(--blue)}
+.pan.s .board{border-color:var(--gold)}
 .board>*{position:absolute;inset:0;width:100%;height:100%}
 .hw svg{width:100%;height:100%;display:block}
 .msg{position:absolute;inset:auto 0 0 0!important;height:auto!important;text-align:center;padding:8px;font-weight:700;pointer-events:none}
 .same{text-align:center;color:var(--muted);margin:10px 0 0;font-weight:700}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:12px;min-height:48px}
 .ctl .count{font-weight:700;padding:0 6px}
-.stars{font-size:26px;color:var(--red);letter-spacing:3px}
+.stars{font-size:26px;color:var(--goldt);letter-spacing:3px}
 aside{display:flex;flex-direction:column;gap:14px}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:16px}
 .big{display:flex;gap:14px;align-items:center}
 .big b{font:700 64px/1 "LXGW WenKai TC",serif;white-space:nowrap}
-.big b span{color:var(--blue)}
+.big b{color:var(--red)}.big b span{color:var(--goldt)}
 .big dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:15px}
 .big dt{color:var(--muted)}.big dd{margin:0;font-weight:700}
 .links{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -85,8 +87,8 @@ aside{display:flex;flex-direction:column;gap:14px}
 .strip button.on{border:2.5px solid var(--red)}
 .strip svg{width:100%;height:100%;display:block}
 .strip i{position:absolute;left:3px;top:0;font-style:normal;font-size:12px;color:var(--muted)}
-footer{font-size:13px;color:var(--muted);padding:0 0 24px}
-footer a{color:inherit}
+footer{font-size:13px;color:var(--onbg2);padding:0 0 24px}
+footer a{color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
