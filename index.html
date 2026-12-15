@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聲動中文筆順網</title>
+<meta name="claude:search" content="A Chinese character stroke-order practice page for students, covering both traditional and simplified characters. Type a character in either form and see the traditional and simplified versions side by side, watch each stroke animate on a square writing grid, step through strokes, then trace the character with mouse or finger and get stars. Similar to a Chinese stroke order dictionary or handwriting practice sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd84a,#191815);--ink:light-dark(#1b1a17,#f3efe4);--panel:light-dark(#fff,#262420);
+--line:light-dark(#1b1a17,#5b564c);--red:light-dark(#d7262e,#ff5a5f);--blue:light-dark(#1f6fd1,#6aa8ff);
+--grid:light-dark(#f2a3a6,#7a3a3d);--muted:light-dark(#5e5a50,#b9b2a2);--ghost:light-dark(#e6e1d6,#3d3a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:20px 0 8px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "LXGW WenKai TC",serif;margin:0}
+header p{margin:6px 0 0;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.bar input{flex:1 1 220px;min-height:48px;font-size:20px;padding:6px 14px;border:2px solid var(--line);border-radius:12px;background:var(--panel)}
+.btn{min-height:44px;padding:6px 16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.sets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.sets button{min-height:36px;padding:2px 12px;border-radius:99px;border:1.5px solid var(--line);background:transparent;font-size:14px;color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px}
+.chip{flex:none;position:relative;width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font:700 30px/1 "LXGW WenKai TC",serif}
+.chip.on{background:var(--ink);color:var(--bg)}
+.chip .st{position:absolute;right:-4px;top:-8px;font-size:12px;color:var(--red);background:var(--panel);border-radius:8px;padding:0 3px;line-height:16px;border:1px solid var(--red)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:10px 0 24px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{flex:1 1 0;min-height:44px;border:2px solid var(--line);border-radius:12px;background:transparent;font-weight:700}
+.tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
+#views button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#panels{display:grid;gap:16px;grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
+@media(max-width:520px){#panels{grid-template-columns:minmax(0,1fr)}}
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px;min-height:36px}
+.tag{font-weight:700;color:#fff;background:var(--red);border-radius:8px;padding:2px 10px;font-size:15px}
+.pan.s .tag{background:var(--blue)}
+.ph .n{color:var(--muted);font-size:15px}
+.alts{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)}
+.alts button{min-width:36px;min-height:36px;border:1.5px solid var(--line);border-radius:8px;background:transparent;font:700 20px/1 "LXGW WenKai TC",serif}
+.alts button.on{background:var(--ink);color:var(--bg)}
+.board{position:relative;width:min(100%,560px);aspect-ratio:1;margin:0 auto;background:var(--panel);border:3px solid var(--red);border-radius:6px;touch-action:none}
+.pan.s .board{border-color:var(--blue)}
+.board>*{position:absolute;inset:0;width:100%;height:100%}
+.hw svg{width:100%;height:100%;display:block}
+.msg{position:absolute;inset:auto 0 0 0!important;height:auto!important;text-align:center;padding:8px;font-weight:700;pointer-events:none}
+.same{text-align:center;color:var(--muted);margin:10px 0 0;font-weight:700}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:12px;min-height:48px}
+.ctl .count{font-weight:700;padding:0 6px}
+.stars{font-size:26px;color:var(--red);letter-spacing:3px}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:16px}
+.big{display:flex;gap:14px;align-items:center}
+.big b{font:700 64px/1 "LXGW WenKai TC",serif;white-space:nowrap}
+.big b span{color:var(--blue)}
+.big dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:15px}
+.big dt{color:var(--muted)}.big dd{margin:0;font-weight:700}
+.links{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.links a,.links button{flex:1;text-align:center;min-height:40px;display:grid;place-items:center;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;text-decoration:none;font-weight:700;font-size:14px}
+.card h2{font-size:16px;margin:0 0 8px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px;font-size:15px}
+.opt select,.opt input[type=range]{width:140px}
+.opt select{min-height:36px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);padding:0 6px;font-size:16px}
+.opt input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+.steps{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px;margin-bottom:28px}
+.steps h2{font-size:16px;margin:4px 0 10px}
+.steps h2+.strip{margin-bottom:14px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.strip button{padding:0;border:1.5px solid var(--grid);border-radius:6px;background:var(--panel);position:relative;aspect-ratio:1}
+.strip button.on{border:2.5px solid var(--red)}
+.strip svg{width:100%;height:100%;display:block}
+.strip i{position:absolute;left:3px;top:0;font-style:normal;font-size:12px;color:var(--muted)}
+footer{font-size:13px;color:var(--muted);padding:0 0 24px}
+footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>聲動中文筆順網</h1>
+  <p>繁體、簡體都可以輸入。先看示範、再一筆一筆看，最後自己動手寫。</p>
+</header>
+
+<form class="bar" id="form">
+  <input id="txt" aria-label="要練習的字" placeholder="輸入繁體或簡體字，例如：學习" value="黑板寫字">
+  <button class="btn main" type="submit">開始練習</button>
+</form>
+<div class="sets" id="sets"><span>字組：</span></div>
+<div class="chips" id="chips"></div>
+
+<main>
+  <section class="stage">
+    <div class="tabs" id="views">
+      <button data-v="t">繁體</button>
+      <button data-v="s">簡體</button>
+      <button data-v="ts">繁簡對照</button>
+    </div>
+    <div class="tabs" id="tabs">
+      <button data-m="demo">筆順示範</button>
+      <button data-m="step">一筆一筆</button>
+      <button data-m="quiz">動手寫寫看</button>
+    </div>
+    <div id="panels"></div>
+    <p class="same" id="same" hidden></p>
+  </section>
+
+  <aside>
+    <div class="card">
+      <div class="big"><b id="bigCh">黑</b>
+        <dl><dt>繁體筆畫</dt><dd id="nT">–</dd><dt>簡體筆畫</dt><dd id="nS">–</dd><dt>練習成績</dt><dd id="score">還沒寫</dd></dl>
+      </div>
+      <div class="links">
+        <button type="button" id="say">唸給我聽</button>
+        <a id="dict" href="https://www.moedict.tw/" target="_blank" rel="noopener">查字典</a>
+      </div>
+    </div>
+    <div class="card">
+      <h2>設定</h2>
+      <label class="opt">格線<select id="oGrid"><option value="cross">田字格</option><option value="rice">米字格</option><option value="none">無</option></select></label>
+      <label class="opt">顯示輪廓（描紅）<input type="checkbox" id="oOutline" checked></label>
+      <label class="opt">部首用顏色標出<input type="checkbox" id="oRad"></label>
+      <label class="opt">示範速度<input type="range" id="oSpeed" min="0.3" max="3" step="0.1" value="1"></label>
+      <label class="opt">示範重複播放<input type="checkbox" id="oLoop"></label>
+      <label class="opt">寫錯幾次給提示<select id="oHint"><option>1</option><option selected>2</option><option>3</option><option value="0">不提示</option></select></label>
+    </div>
+  </aside>
+</main>
+
+<section class="steps" id="strips"></section>
+
+<footer>筆順資料來自開源專案 Hanzi Writer / Make Me a Hanzi，繁簡對應來自 OpenCC。少數繁體字筆順可能與教育部標準不同，教學時請以
+<a href="https://stroke-order.learningweb.moe.edu.tw/" target="_blank" rel="noopener">教育部筆順學習網</a> 為準。</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const SETS = {'數字':'一二三四五六七八九十','家人':'爸媽哥姊弟妹爺奶','身體':'頭手腳眼耳口鼻牙','大自然':'日月山水火木土天','動物':'魚鳥馬牛羊狗貓龜','顏色':'紅黃藍綠白黑','繁簡差很多':'學習書寫讀聽說話會','简体字':'学习书写读听说话会'};
+const SHARDS = 64, cache = {}, shardP = {};
+const store = { get(k, d) { try { const v = localStorage.getItem('bs-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem('bs-' + k, JSON.stringify(v)); } catch (e) {} } };
+const S = { chars: [], idx: 0, mode: 'demo', view: store.get('view', 'ts'), pick: {}, scores: {}, token: 0, panels: [] };
+const probe = document.body.appendChild(document.createElement('i'));
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- data ---------- */
+function shard(i) {
+  return shardP[i] || (shardP[i] = fetch('data/s' + i + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { delete shardP[i]; throw e; }));
+}
+async function load(ch) {
+  if (cache[ch]) return cache[ch];
+  let d = null;
+  try { d = (await shard(ch.codePointAt(0) % SHARDS))[ch]; } catch (e) {
+    try { const r = await fetch('https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/' + encodeURIComponent(ch) + '.json'); if (r.ok) d = await r.json(); } catch (e2) {}
+  }
+  if (!d) throw new Error('nodata');
+  return cache[ch] = d;
+}
+let TS = { t: {}, s: {} };
+const tsReady = fetch('data/ts.json').then(r => r.json()).then(j => { TS = j; }).catch(() => {});
+
+/* Work out the traditional and simplified forms of a typed character. */
+function forms(c) {
+  if (TS.t[c]) return { tOpts: [c], s: TS.t[c] };          // typed a traditional character
+  const o = TS.s[c];
+  if (o) return { tOpts: o.includes(c) ? [c, ...o.filter(x => x !== c)] : o, s: c };  // typed a simplified character
+  return { tOpts: [c], s: c };                                // same in both
+}
+function pair(c) {
+  const f = forms(c), t = f.tOpts[Math.min(S.pick[c] || 0, f.tOpts.length - 1)];
+  return { t, s: f.s, tOpts: f.tOpts, typedSimp: !TS.t[c] && !!TS.s[c] };
+}
+
+/* ---------- settings ---------- */
+const O = { grid: $('#oGrid'), outline: $('#oOutline'), rad: $('#oRad'), speed: $('#oSpeed'), loop: $('#oLoop'), hint: $('#oHint') };
+const saved = store.get('opts', {});
+for (const [k, el] of Object.entries(O)) {
+  if (k in saved) el.type === 'checkbox' ? el.checked = saved[k] : el.value = saved[k];
+  el.addEventListener('change', () => {
+    store.set('opts', Object.fromEntries(Object.entries(O).map(([k2, e]) => [k2, e.type === 'checkbox' ? e.checked : e.value])));
+    k === 'grid' ? drawGrid() : render();
+  });
+}
+function drawGrid() {
+  const g = O.grid.value, c = 'stroke="var(--grid)" stroke-width=".5" stroke-dasharray="2 1.5"';
+  let s = '';
+  if (g !== 'none') s += `<line x1="50" y1="0" x2="50" y2="100" ${c}/><line x1="0" y1="50" x2="100" y2="50" ${c}/>`;
+  if (g === 'rice') s += `<line x1="0" y1="0" x2="100" y2="100" ${c}/><line x1="100" y1="0" x2="0" y2="100" ${c}/>`;
+  document.querySelectorAll('.grid').forEach(e => e.innerHTML = s);
+}
+
+/* ---------- character list ---------- */
+function setChars(text) {
+  const list = [...new Set([...text].filter(c => /\p{Script=Han}/u.test(c)))];
+  if (!list.length) return;
+  S.chars = list; S.idx = 0;
+  store.set('text', list.join(''));
+  $('#txt').value = list.join('');
+  chips(); render();
+}
+function chips() {
+  $('#chips').innerHTML = S.chars.map((c, i) => {
+    const sc = S.scores[c];
+    return `<button class="chip${i === S.idx ? ' on' : ''}" data-i="${i}" aria-label="練習 ${c}">${c}${sc ? `<span class="st">${'★'.repeat(sc)}</span>` : ''}</button>`;
+  }).join('');
+}
+$('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { S.idx = +b.dataset.i; chips(); render(); } });
+$('#sets').insertAdjacentHTML('beforeend', Object.keys(SETS).map(k => `<button type="button" data-k="${k}">${k}</button>`).join(''));
+$('#sets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setChars(SETS[b.dataset.k]); });
+$('#form').addEventListener('submit', e => { e.preventDefault(); setChars($('#txt').value); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.mode = b.dataset.m; render(); } });
+$('#views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.view = b.dataset.v; store.set('view', S.view); render(); } });
+
+/* ---------- svg helpers ---------- */
+const T = 'transform="translate(0,900) scale(1,-1)"';
+function charSvg(d, upto, cur, opt = {}) {
+  const ink = css('--ink'), red = css('--red'), ghost = css('--ghost'), blue = css('--blue');
+  return `<svg viewBox="0 0 1024 1024"><g ${T}>` + d.strokes.map((p, i) => {
+    if (i >= upto && opt.noGhost) return '';
+    const col = i === cur ? red : i < upto ? (opt.rad && d.radStrokes && d.radStrokes.includes(i) ? blue : ink) : ghost;
+    return `<path d="${p}" fill="${col}"/>`;
+  }).join('') + (opt.anim != null ? animStroke(d, opt.anim, opt.id) : '') + '</g></svg>';
+}
+function animStroke(d, i, id) {
+  const m = d.medians[i], pts = m.map(p => p.join(',')).join(' ');
+  let len = 0; for (let k = 1; k < m.length; k++) len += Math.hypot(m[k][0] - m[k - 1][0], m[k][1] - m[k - 1][1]);
+  len = Math.ceil(len) + 60;
+  const dur = (0.25 + len / 900) / +O.speed.value, cid = `cp${id}${i}`;
+  return `<clipPath id="${cid}"><path d="${d.strokes[i]}"/></clipPath><polyline points="${pts}" fill="none" stroke="${css('--red')}" stroke-width="140" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#${cid})" stroke-dasharray="${len}" stroke-dashoffset="${len}"><animate attributeName="stroke-dashoffset" from="${len}" to="0" dur="${dur.toFixed(2)}s" fill="freeze"/></polyline>`;
+}
+
+/* ---------- panels ---------- */
+function makePanel(kind, ch, p) {
+  const el = document.createElement('div');
+  el.className = 'pan ' + kind;
+  const alts = kind === 't' && p.tOpts.length > 1
+    ? `<span class="alts">對應繁體：${p.tOpts.map((o, i) => `<button type="button" data-p="${i}" class="${o === ch ? 'on' : ''}">${esc(o)}</button>`).join('')}</span>` : '';
+  el.innerHTML = `<div class="ph"><span class="tag">${kind === 't' ? '繁體' : '簡體'}</span><span class="n"></span>${alts}</div>
+    <div class="board"><svg class="grid" viewBox="0 0 100 100" aria-hidden="true"></svg><div class="hw"></div><div class="msg"></div></div><div class="ctl"></div>`;
+  el.querySelectorAll('.alts button').forEach(b => b.onclick = () => { S.pick[S.chars[S.idx]] = +b.dataset.p; render(); });
+  const P = { kind, ch, el, step: 0, writer: null, d: null, hw: el.querySelector('.hw'), ctl: el.querySelector('.ctl'),
+    flash: t => el.querySelector('.msg').textContent = t };
+  return P;
+}
+
+async function render() {
+  const tok = ++S.token, c = S.chars[S.idx];
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+  for (const P of S.panels) if (P.writer) { try { P.writer.cancelQuiz(); P.writer.pauseAnimation(); } catch (e) {} }
+  await tsReady;
+  if (tok !== S.token) return;
+  const p = pair(c), same = p.t === p.s;
+  const kinds = same ? ['t'] : S.view === 'ts' ? ['t', 's'] : [S.view];
+  $('#same').hidden = !same;
+  $('#same').textContent = `「${c}」繁體和簡體寫法一樣`;
+  $('#bigCh').innerHTML = same ? esc(p.t) : `${esc(p.t)}<span>${esc(p.s)}</span>`;
+  $('#dict').href = 'https://www.moedict.tw/' + encodeURIComponent(p.t);
+  $('#score').textContent = S.scores[c] ? '★'.repeat(S.scores[c]) : '還沒寫';
+  S.panels = kinds.map(k => makePanel(k, k === 't' ? p.t : p.s, p));
+  if (same) S.panels[0].el.querySelector('.tag').textContent = '繁體・簡體';
+  $('#panels').style.setProperty('--n', S.panels.length);
+  $('#panels').replaceChildren(...S.panels.map(P => P.el));
+  drawGrid();
+  $('#strips').innerHTML = '';
+  $('#nT').textContent = $('#nS').textContent = '…';
+  const counts = {};
+  for (const [k, ch] of [['t', p.t], ['s', p.s]]) load(ch).then(d => { counts[k] = d; }).catch(() => {}).then(() => {
+    if (tok !== S.token) return;
+    $('#n' + k.toUpperCase()).textContent = counts[k] ? counts[k].strokes.length + ' 畫' : '無資料';
+  });
+  await Promise.all(S.panels.map(P => setupPanel(P, tok)));
+}
+
+async function setupPanel(P, tok) {
+  let d;
+  try { d = await load(P.ch); } catch (e) {
+    if (tok !== S.token) return;
+    P.flash(`抱歉，「${P.ch}」目前沒有筆順資料`); return;
+  }
+  if (tok !== S.token) return;
+  P.d = d;
+  P.el.querySelector('.n').textContent = `${P.ch}・${d.strokes.length} 畫`;
+  strip(P);
+  if (S.mode === 'step') return stepView(P);
+  const size = P.el.querySelector('.board').clientWidth;
+  P.writer = HanziWriter.create(P.hw, P.ch, {
+    width: size, height: size, padding: size * 0.06, showOutline: O.outline.checked,
+    strokeColor: css('--ink'), outlineColor: css('--ghost'), drawingColor: css('--ink'), highlightColor: css('--red'),
+    radicalColor: O.rad.checked ? css('--blue') : null, strokeAnimationSpeed: +O.speed.value, delayBetweenStrokes: 350 / +O.speed.value,
+    drawingWidth: Math.max(12, size / 22), showHintAfterMisses: +O.hint.value || false, highlightOnComplete: true,
+    charDataLoader: (c, ok) => ok(d)
+  });
+  S.mode === 'demo' ? demoView(P) : quizView(P);
+}
+
+function demoView(P) {
+  const w = P.writer, tok = S.token;
+  const play = () => { P.flash(''); w.animateCharacter({ onComplete: () => { if (tok !== S.token) return; if (O.loop.checked) setTimeout(() => tok === S.token && play(), 900); } }); };
+  P.ctl.innerHTML = `<button class="btn main" data-a="play">重新播放</button><button class="btn" data-a="pause">暫停</button>`;
+  let paused = false;
+  P.ctl.querySelector('[data-a=play]').onclick = () => { paused = false; P.ctl.querySelector('[data-a=pause]').textContent = '暫停'; play(); };
+  P.ctl.querySelector('[data-a=pause]').onclick = e => { paused = !paused; paused ? w.pauseAnimation() : w.resumeAnimation(); e.target.textContent = paused ? '繼續' : '暫停'; };
+  play();
+}
+
+function stepView(P) {
+  const d = P.d, n = d.strokes.length, k = P.step;
+  const show = anim => {
+    P.hw.innerHTML = charSvg(d, k, k > 0 && !anim ? k - 1 : -1, { rad: O.rad.checked, anim: anim ? k - 1 : null, id: P.kind, noGhost: !O.outline.checked });
+    P.hw.querySelector('svg').style.padding = '6%';
+  };
+  show(k > 0);
+  P.ctl.innerHTML = `<button class="btn" data-a="prev" ${k ? '' : 'disabled'}>上一筆</button><span class="count">${k} / ${n}</span><button class="btn main" data-a="next" ${k < n ? '' : 'disabled'}>下一筆</button><button class="btn" data-a="again" ${k ? '' : 'disabled'}>再看一次</button>`;
+  P.ctl.querySelector('[data-a=prev]').onclick = () => { P.step--; stepView(P); hiStrip(P); };
+  P.ctl.querySelector('[data-a=next]').onclick = () => { P.step++; stepView(P); hiStrip(P); };
+  P.ctl.querySelector('[data-a=again]').onclick = () => show(true);
+  P.flash(k === n ? '寫完了！' : k ? '' : '按「下一筆」開始');
+}
+
+function quizView(P) {
+  const w = P.writer, c = S.chars[S.idx], n = P.d.strokes.length, tok = S.token;
+  let miss = 0;
+  P.ctl.innerHTML = `<span class="count">1 / ${n}</span><button class="btn" data-a="hint">提示</button><button class="btn" data-a="re">重寫</button>`;
+  const cnt = P.ctl.querySelector('.count');
+  const start = () => {
+    miss = 0; P.flash('請照筆順寫出這個字'); cnt.textContent = `1 / ${n}`;
+    w.quiz({
+      onMistake: s => { miss++; P.flash(`不對喔，第 ${s.strokeNum + 1} 筆再試一次`); },
+      onCorrectStroke: s => { P.flash(''); cnt.textContent = `${Math.min(s.strokeNum + 2, n)} / ${n}`; },
+      onComplete: () => {
+        const st = miss === 0 ? 3 : miss <= 2 ? 2 : 1;
+        S.scores[c] = Math.max(S.scores[c] || 0, st);
+        cnt.innerHTML = `<span class="stars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>`;
+        P.flash(miss ? `完成！寫錯 ${miss} 次` : '太棒了，全部寫對！');
+        $('#score').textContent = '★'.repeat(S.scores[c]); chips();
+      }
+    });
+  };
+  P.ctl.querySelector('[data-a=hint]').onclick = () => { miss++; w.cancelQuiz(); P.flash('看一次示範，再寫寫看'); w.animateCharacter({ onComplete: () => tok === S.token && start() }); };
+  P.ctl.querySelector('[data-a=re]').onclick = () => { w.cancelQuiz(); start(); };
+  start();
+}
+
+function strip(P) {
+  const d = P.d, sec = document.createElement('div');
+  sec.innerHTML = `<h2>${P.kind === 't' && S.panels.length > 1 ? '繁體' : P.kind === 's' ? '簡體' : ''}「${esc(P.ch)}」全字筆順（點一下跳到那一筆）</h2><div class="strip">` +
+    d.strokes.map((_, i) => `<button data-s="${i + 1}" aria-label="第 ${i + 1} 筆"><i>${i + 1}</i>${charSvg(d, i + 1, i, { rad: O.rad.checked })}</button>`).join('') + '</div>';
+  sec.dataset.k = P.kind;
+  sec.querySelector('.strip').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const n = +b.dataset.s;
+    if (S.mode !== 'step') { S.mode = 'step'; S.jump = { [P.kind]: n }; render(); return; }
+    P.step = n; stepView(P); hiStrip(P);
+  };
+  const strips = $('#strips'), other = strips.querySelector('[data-k=s]');
+  P.kind === 't' && other ? strips.insertBefore(sec, other) : strips.append(sec);
+  P.stripEl = sec;
+  if (S.jump && S.jump[P.kind]) { P.step = S.jump[P.kind]; S.jump = null; }
+  hiStrip(P);
+}
+function hiStrip(P) { P.stripEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', S.mode === 'step' && +b.dataset.s === P.step)); }
+
+$('#say').addEventListener('click', () => {
+  try { const u = new SpeechSynthesisUtterance(S.chars[S.idx]); u.lang = 'zh-TW'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+});
+
+let lastW = 0;
+const ro = new ResizeObserver(() => { const w = $('#panels').clientWidth; if (Math.abs(w - lastW) > 20) { const first = !lastW; lastW = w; if (!first && S.mode !== 'step') render(); } });
+ro.observe($('#panels'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+setChars(store.get('text', '學习黑板'));
+}
+</script>
+</body>
+</html>
