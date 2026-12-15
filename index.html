@@ -102,7 +102,8 @@ footer a{color:inherit}
   <button class="btn main" type="submit">開始練習</button>
 </form>
 <div class="sets" id="sets"><span>字組：</span></div>
-<div class="sets lvset"><label for="lvPick">TBCL 分級字表：</label><select id="lvPick"><option value="">選一個等級，載入整級的字</option></select></div>
+<div class="sets lvset"><label for="lvPick">TBCL 分級字表：</label><select id="lvPick" aria-label="TBCL 等級"><option value="">選等級</option></select>
+<select id="grpPick" aria-label="每 20 字一組" hidden></select></div>
 <div class="chips" id="chips"></div>
 
 <main>
@@ -197,7 +198,20 @@ function showLevel() {
   const e = tbcl(S.chars[S.idx]);
   $('#lv').innerHTML = e ? `${esc(e[0])}・${esc(e[1])}` + (e[2].length > 1 ? ` <span class="lvnote">（表列：${esc(e[2])}）</span>` : '') : '<span class="lvnote">不在 TBCL 3,100 字表內</span>';
 }
-$('#lvPick').addEventListener('change', e => { const l = TB_LISTS[e.target.value]; if (l) setChars(l.join('')); e.target.value = ''; });
+const GRP = 20;
+$('#lvPick').addEventListener('change', e => {
+  const l = TB_LISTS[e.target.value], g = $('#grpPick');
+  g.hidden = !l;
+  if (!l) return;
+  const n = Math.ceil(l.length / GRP);
+  g.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}">第 ${i + 1} 組（${i * GRP + 1}–${Math.min((i + 1) * GRP, l.length)}）</option>`).join('');
+  loadGroup();
+});
+$('#grpPick').addEventListener('change', loadGroup);
+function loadGroup() {
+  const l = TB_LISTS[$('#lvPick').value], i = +$('#grpPick').value || 0;
+  if (l) setChars(l.slice(i * GRP, (i + 1) * GRP).join(''));
+}
 
 /* Work out the traditional and simplified forms of a typed character. */
 function forms(c) {
