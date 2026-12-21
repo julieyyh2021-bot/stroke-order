@@ -111,7 +111,7 @@ footer a{color:var(--gold)}
 .fields span{display:inline-block;min-width:24mm;border-bottom:1px solid #333}
 .blk{break-inside:avoid;page-break-inside:avoid;margin-bottom:4mm}
 .bh{display:flex;align-items:center;gap:3mm;flex-wrap:wrap;font-size:9.5pt;color:#444;margin-bottom:1.5mm;min-height:8mm}
-.bh b{font:700 13pt/1 "LXGW WenKai TC",serif;color:#111}
+.bh .lc{width:9mm;height:9mm;flex:none}
 .stp{display:flex;flex-wrap:wrap;gap:1mm}
 .stp svg{width:7.5mm;height:7.5mm;border:.3mm solid #e2b4c1}
 .wrow{display:grid;border-left:.4mm solid #8c1c3a;border-top:.4mm solid #8c1c3a}
@@ -253,7 +253,7 @@ async function load(ch) {
 let TS = { t: {}, s: {} };
 const tsReady = fetch('data/ts.json').then(r => r.json()).then(j => { TS = j; }).catch(() => {});
 let TB = {};
-fetch('data/tbcl.json').then(r => r.json()).then(j => {
+const tbReady = fetch('data/tbcl.json').then(r => r.json()).then(j => {
   TB = j;
   const lvs = [], seen = {};
   for (const [c, [g, lv]] of Object.entries(TB)) { if (!seen[lv]) { seen[lv] = []; lvs.push([g, lv]); } if (!seen[lv].includes(c) && !(TB[c][2].includes('／') && TB[c][2].split('／')[0] !== c)) seen[lv].push(c); }
@@ -533,7 +533,7 @@ async function sheet() {
   const tok = ++S.wsToken;
   const list = [...new Set([...W.txt.value].filter(c => /\p{Script=Han}/u.test(c)))].slice(0, 60);
   const cols = +W.cols.value, trace = Math.min(+W.trace.value, cols - 1), rows = +W.rows.value, g = W.grid.value;
-  await tsReady;
+  await tsReady; await tbReady;
   const items = await Promise.all(list.map(async c => {
     const p = pair(c), ch = W.form.value === 's' ? p.s : p.t;
     try { return { c, ch, d: await load(ch) }; } catch (e) { return { c, ch, d: null }; }
@@ -548,7 +548,7 @@ async function sheet() {
     const first = `<div class="cell"><svg viewBox="0 0 100 100">${gl}${glyph(d, '#111')}</svg></div>` +
       `<div class="cell"><svg viewBox="0 0 100 100">${gl}${glyph(d, '#cfcfcf')}</svg></div>`.repeat(trace) + empty.repeat(cols - 1 - trace);
     const rowsHtml = [first, ...Array(rows - 1).fill(empty.repeat(cols))].map(r => `<div class="wrow" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${r}</div>`).join('');
-    return `<div class="blk"><div class="bh"><b>${esc(ch)}</b><span>${d.strokes.length} 畫${lv}</span>${W.steps.checked ? `<span class="stp">${stepSvgs(d)}</span>` : ''}</div>${rowsHtml}</div>`;
+    return `<div class="blk"><div class="bh"><svg class="lc" viewBox="0 0 100 100" role="img" aria-label="${esc(ch)}">${glyph(d, '#111')}</svg><span>${d.strokes.length} 畫${lv}</span>${W.steps.checked ? `<span class="stp">${stepSvgs(d)}</span>` : ''}</div>${rowsHtml}</div>`;
   }).join('');
   $('#sheet').innerHTML = head + (blocks || '<p class="miss">請在上面輸入要練習的字。</p>') +
     (miss.length ? `<p class="miss">沒有筆順資料，未列入：${miss.map(esc).join('、')}</p>` : '');
