@@ -218,10 +218,11 @@ footer a{color:var(--gold)}
       <label class="opt">姓名、日期欄<input type="checkbox" id="wsHead" checked></label>
     </div>
     <div class="wsrow">
-      <button class="btn main" type="button" id="wsPrint">列印</button>
+      <button class="btn main" type="button" id="wsPrint">列印／存成 PDF</button>
       <button class="btn" type="button" id="wsClose">回筆順練習</button>
       <span class="wsnote" id="wsMsg"></span>
     </div>
+    <p class="wsnote">要存成 PDF 發給學生：按「列印／存成 PDF」，在「目的地」或「印表機」選「另存為 PDF」（Mac 選左下角「PDF」），紙張 A4，再按「儲存」。</p>
   </div>
   <div class="paper"><div class="sheet" id="sheet"></div></div>
 </div>
@@ -574,7 +575,10 @@ $('#wsToday').addEventListener('click', () => {
 });
 $('#wsPrint').addEventListener('click', () => {
   if (window.self !== window.top) $('#wsMsg').textContent = '若沒有跳出列印視窗，請用網站網址直接開啟再列印';
-  try { window.print(); } catch (e) {}
+  const old = document.title, cs = [...new Set([...W.txt.value].filter(c => /\p{Script=Han}/u.test(c)))].slice(0, 8).join('');
+  document.title = '寫字練習單' + (cs ? '_' + cs : '');
+  addEventListener('afterprint', () => { document.title = old; }, { once: true });
+  try { window.print(); } catch (e) { document.title = old; }
 });
 
 /* ---------- links from ToneUp 15: ?c=字 opens those characters, ?v=t|s|ts picks the view ---------- */
