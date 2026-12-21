@@ -64,6 +64,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:10p
 .same{text-align:center;color:var(--muted);margin:10px 0 0;font-weight:700}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:12px;min-height:48px}
 .ctl .count{font-weight:700;padding:0 6px}
+.ctl .sname{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;background:var(--red);color:#fff;font:700 22px/1 "LXGW WenKai TC","Noto Sans TC",sans-serif;letter-spacing:.08em}
 .stars{font-size:26px;color:var(--goldt);letter-spacing:3px}
 aside{display:flex;flex-direction:column;gap:14px}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:16px}
@@ -193,7 +194,7 @@ footer a{color:var(--gold)}
 
 <section class="steps" id="strips"></section>
 
-<footer>筆順資料來自開源專案 Hanzi Writer / Make Me a Hanzi（<a href="data/ARPHICPL.TXT" target="_blank" rel="noopener">Arphic Public License</a>），繁簡對應來自 OpenCC。等級資料取自國家教育研究院
+<footer>筆順資料來自開源專案 Hanzi Writer / Make Me a Hanzi（<a href="data/ARPHICPL.TXT" target="_blank" rel="noopener">Arphic Public License</a>），繁簡對應來自 OpenCC，筆畫名稱來自 cnchar（<a href="data/CNCHAR-LICENSE.txt" target="_blank" rel="noopener">MIT</a>）。等級資料取自國家教育研究院
 <a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">臺灣華語文能力基準漢字表（111-09-20）</a>，依
 <a href="https://creativecommons.org/licenses/by-nd/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-ND 4.0</a> 授權使用，以繁體字查詢。少數繁體字筆順可能與教育部標準不同，教學時請以
 <a href="https://stroke-order.learningweb.moe.edu.tw/" target="_blank" rel="noopener">教育部筆順學習網</a> 為準。</footer>
@@ -256,6 +257,16 @@ async function load(ch) {
 }
 let TS = { t: {}, s: {} };
 const tsReady = fetch('data/ts.json').then(r => r.json()).then(j => { TS = j; }).catch(() => {});
+/* stroke names: data/names.json from cnchar (MIT), checked against the stroke shapes; '_' = unknown */
+let NM = null;
+const nmReady = fetch('data/names.json').then(r => r.json()).then(j => { NM = j; if (S.mode === 'step') render(); }).catch(() => {});
+const T2 = { '横': '橫', '竖': '豎', '点': '點', '钩': '鉤', '弯': '彎', '卧': '臥' };
+function strokeName(ch, i, kind) {
+  const code = NM && NM.c[ch];
+  if (!code || code[i] == null || code[i] === '_') return '';
+  const n = NM.n[code.charCodeAt(i) - 97] || '';
+  return kind === 's' ? n : [...n].map(x => T2[x] || x).join('');
+}
 let TB = {};
 const tbReady = fetch('data/tbcl.json').then(r => r.json()).then(j => {
   TB = j;
@@ -442,7 +453,7 @@ function stepView(P) {
     P.hw.querySelector('svg').style.padding = '6%';
   };
   show(k > 0);
-  P.ctl.innerHTML = `<button class="btn" data-a="prev" ${k ? '' : 'disabled'}>上一筆</button><span class="count">${k} / ${n}</span><button class="btn main" data-a="next" ${k < n ? '' : 'disabled'}>下一筆</button><button class="btn" data-a="again" ${k ? '' : 'disabled'}>再看一次</button>`;
+  P.ctl.innerHTML = `<button class="btn" data-a="prev" ${k ? '' : 'disabled'}>上一筆</button><span class="count">${k} / ${n}</span>${k && strokeName(P.ch, k - 1, P.kind) ? `<span class="sname" aria-live="polite">${strokeName(P.ch, k - 1, P.kind)}</span>` : ''}<button class="btn main" data-a="next" ${k < n ? '' : 'disabled'}>下一筆</button><button class="btn" data-a="again" ${k ? '' : 'disabled'}>再看一次</button>`;
   P.ctl.querySelector('[data-a=prev]').onclick = () => { P.step--; stepView(P); hiStrip(P); };
   P.ctl.querySelector('[data-a=next]').onclick = () => { P.step++; stepView(P); hiStrip(P); };
   P.ctl.querySelector('[data-a=again]').onclick = () => show(true);
@@ -476,7 +487,7 @@ function quizView(P) {
 function strip(P) {
   const d = P.d, sec = document.createElement('div');
   sec.innerHTML = `<h2>${P.kind === 't' && S.panels.length > 1 ? '繁體' : P.kind === 's' ? '簡體' : ''}「${esc(P.ch)}」全字筆順（點一下跳到那一筆）</h2><div class="strip">` +
-    d.strokes.map((_, i) => `<button data-s="${i + 1}" aria-label="第 ${i + 1} 筆"><i>${i + 1}</i>${charSvg(d, i + 1, i, { rad: O.rad.checked })}</button>`).join('') + '</div>';
+    d.strokes.map((_, i) => `<button data-s="${i + 1}" aria-label="第 ${i + 1} 筆${strokeName(P.ch, i, P.kind) ? '：' + strokeName(P.ch, i, P.kind) : ''}" title="${strokeName(P.ch, i, P.kind)}"><i>${i + 1}</i>${charSvg(d, i + 1, i, { rad: O.rad.checked })}</button>`).join('') + '</div>';
   sec.dataset.k = P.kind;
   sec.querySelector('.strip').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
