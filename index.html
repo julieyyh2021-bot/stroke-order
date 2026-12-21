@@ -260,12 +260,17 @@ const tsReady = fetch('data/ts.json').then(r => r.json()).then(j => { TS = j; })
 /* stroke names: data/names.json from cnchar (MIT), checked against the stroke shapes; '_' = unknown */
 let NM = null;
 const nmReady = fetch('data/names.json').then(r => r.json()).then(j => { NM = j; if (S.mode === 'step') render(); }).catch(() => {});
-const T2 = { '横': '橫', '竖': '豎', '点': '點', '钩': '鉤', '弯': '彎', '卧': '臥' };
+/* Taiwan names follow 教育部「國字筆畫併類表」; '' = not shown */
+const TW = { '横': '橫', '竖': '豎', '撇': '撇', '点': '點', '捺': '捺', '提': '挑', '横折': '橫折', '横撇': '橫撇', '横钩': '橫鉤', '横折钩': '橫折鉤',
+  '撇折': '撇挑', '竖钩': '豎鉤', '竖弯钩': '豎曲鉤', '竖提': '豎挑', '竖弯': '豎折', '竖折': '豎折', '斜钩': '斜鉤', '卧钩': '臥鉤', '撇点': '撇頓點',
+  '竖折折钩': '豎橫折鉤', '横折折折钩': '橫撇橫折鉤', '横撇弯钩': '橫撇橫折鉤', '横斜钩': '橫斜鉤', '横折弯钩': '橫曲鉤', '横折折撇': '',
+  '弯钩': '彎鉤', '横折提': '橫折挑', '横折折弯': '橫折橫', '横折折': '橫折橫', '横折弯': '橫折橫', '竖折撇': '', '竖折折': '豎橫折', '横折折折': '橫折橫折' };
 function strokeName(ch, i, kind) {
   const code = NM && NM.c[ch];
   if (!code || code[i] == null || code[i] === '_') return '';
   const n = NM.n[code.charCodeAt(i) - 97] || '';
-  return kind === 's' ? n : [...n].map(x => T2[x] || x).join('');
+  if (kind === 's') return n === '横折折弯' ? '' : n;
+  return TW[n] || '';
 }
 let TB = {};
 const tbReady = fetch('data/tbcl.json').then(r => r.json()).then(j => {
