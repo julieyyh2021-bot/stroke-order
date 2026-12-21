@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>聲動中文筆順網</title>
-<meta name="claude:search" content="A Chinese character stroke-order practice page for students, covering both traditional and simplified characters. Type a character in either form and see the traditional and simplified versions side by side, watch each stroke animate on a square writing grid, step through strokes, then trace the character with mouse or finger and get stars. Each character shows its TBCL proficiency level, and a whole level's character list can be loaded for practice. Similar to a Chinese stroke order dictionary or handwriting practice sheet.">
+<meta name="claude:search" content="A Chinese character stroke-order practice page for students, covering both traditional and simplified characters. Type a character in either form and see the traditional and simplified versions side by side, watch each stroke animate on a square writing grid, step through strokes, then trace the character with mouse or finger and get stars. Each character shows its TBCL proficiency level, and a whole level's character list can be loaded for practice. Teachers can print A4 worksheets with grid boxes, a model character and light tracing copies. Similar to a Chinese stroke order dictionary or handwriting practice sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -89,6 +89,42 @@ aside{display:flex;flex-direction:column;gap:14px}
 .strip i{position:absolute;left:3px;top:0;font-style:normal;font-size:12px;color:var(--muted)}
 footer{font-size:13px;color:var(--onbg2);padding:0 0 24px}
 footer a{color:var(--gold)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#14254a}
+/* worksheet */
+#ws{padding:16px 0 40px}
+.wsbar{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:16px}
+.wsbar h2{margin:0 0 10px;font:700 26px/1.2 "LXGW WenKai TC",serif;color:var(--red)}
+.wsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px}
+.wsbar textarea{width:100%;min-height:52px;font:22px/1.4 "LXGW WenKai TC",serif;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical}
+.wsrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.wsrow .btn{min-height:40px;padding:4px 12px;font-size:14px}
+.wsnote{font-size:14px;color:var(--muted);margin:6px 0 0}
+.paper{overflow-x:auto}
+.sheet{background:#fff;color:#111;width:210mm;margin:0 auto;padding:12mm;box-shadow:0 4px 24px rgba(0,0,0,.35);font-family:"Noto Sans TC",sans-serif}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #14254a;padding-bottom:3mm;margin-bottom:4mm}
+.sh h3{margin:0;font:700 20pt/1.1 "LXGW WenKai TC",serif;color:#14254a}
+.sh small{display:block;font-size:9pt;color:#8c1c3a;font-weight:700}
+.fields{display:flex;gap:5mm;font-size:11pt}
+.fields span{display:inline-block;min-width:24mm;border-bottom:1px solid #333}
+.blk{break-inside:avoid;page-break-inside:avoid;margin-bottom:4mm}
+.bh{display:flex;align-items:center;gap:3mm;flex-wrap:wrap;font-size:9.5pt;color:#444;margin-bottom:1.5mm;min-height:8mm}
+.bh b{font:700 13pt/1 "LXGW WenKai TC",serif;color:#111}
+.stp{display:flex;flex-wrap:wrap;gap:1mm}
+.stp svg{width:7.5mm;height:7.5mm;border:.3mm solid #e2b4c1}
+.wrow{display:grid;border-left:.4mm solid #8c1c3a;border-top:.4mm solid #8c1c3a}
+.wrow+.wrow{border-top:0}
+.cell{aspect-ratio:1;border-right:.4mm solid #8c1c3a;border-bottom:.4mm solid #8c1c3a}
+.cell svg{display:block;width:100%;height:100%}
+.sheet .miss{color:#8c1c3a;font-size:10pt}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff!important}
+  .wrap,.wsbar{display:none!important}
+  #ws{padding:0;margin:0;max-width:none;display:block!important}
+  .paper{overflow:visible}
+  .sheet{box-shadow:none;margin:0;width:auto;padding:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -102,6 +138,7 @@ footer a{color:var(--gold)}
 <form class="bar" id="form">
   <input id="txt" aria-label="要練習的字" placeholder="輸入繁體或簡體字，例如：學习" value="黑板寫字">
   <button class="btn main" type="submit">開始練習</button>
+  <button class="btn gold" type="button" id="openWs">列印練習單</button>
 </form>
 <div class="sets" id="sets"><span>字組：</span></div>
 <div class="sets lvset"><label for="lvPick">TBCL 分級字表：</label><select id="lvPick" aria-label="TBCL 等級"><option value="">選等級</option></select>
@@ -152,6 +189,33 @@ footer a{color:var(--gold)}
 <a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">臺灣華語文能力基準漢字表（111-09-20）</a>，依
 <a href="https://creativecommons.org/licenses/by-nd/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-ND 4.0</a> 授權使用，以繁體字查詢。少數繁體字筆順可能與教育部標準不同，教學時請以
 <a href="https://stroke-order.learningweb.moe.edu.tw/" target="_blank" rel="noopener">教育部筆順學習網</a> 為準。</footer>
+</div>
+
+<div class="wrap" id="ws" hidden>
+  <div class="wsbar">
+    <h2>列印練習單</h2>
+    <label for="wsTxt" class="wsnote">要印的字（繁體或簡體都可以，最多 60 字）</label>
+    <textarea id="wsTxt"></textarea>
+    <div class="wsrow">
+      <button class="btn" type="button" id="wsCur">用目前字卡的字</button>
+      <button class="btn" type="button" id="wsToday">用今天練過的字</button>
+    </div>
+    <div class="wsgrid">
+      <label class="opt">字形<select id="wsForm"><option value="t">繁體</option><option value="s">簡體</option></select></label>
+      <label class="opt">格線<select id="wsGrid"><option value="cross">田字格</option><option value="rice">米字格</option><option value="nine">九宮格</option></select></label>
+      <label class="opt">每行格數<select id="wsCols"><option>8</option><option selected>10</option><option>12</option></select></label>
+      <label class="opt">淡色描紅格數<select id="wsTrace"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>9</option></select></label>
+      <label class="opt">每個字寫幾行<select id="wsRows"><option selected>1</option><option>2</option><option>3</option></select></label>
+      <label class="opt">顯示筆順步驟<input type="checkbox" id="wsSteps" checked></label>
+      <label class="opt">姓名、日期欄<input type="checkbox" id="wsHead" checked></label>
+    </div>
+    <div class="wsrow">
+      <button class="btn main" type="button" id="wsPrint">列印</button>
+      <button class="btn" type="button" id="wsClose">回筆順練習</button>
+      <span class="wsnote" id="wsMsg"></span>
+    </div>
+  </div>
+  <div class="paper"><div class="sheet" id="sheet"></div></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js"></script>
@@ -301,6 +365,7 @@ function makePanel(kind, ch, p) {
 
 async function render() {
   const tok = ++S.token, c = S.chars[S.idx];
+  markToday(c);
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
   for (const P of S.panels) if (P.writer) { try { P.writer.cancelQuiz(); P.writer.pauseAnimation(); } catch (e) {} }
@@ -427,6 +492,82 @@ const ro = new ResizeObserver(() => { const w = $('#panels').clientWidth; if (Ma
 ro.observe($('#panels'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------- today's practiced characters ---------- */
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function todayChars() { const t = store.get('today', null); return t && t.d === today() ? t.c : ''; }
+function markToday(c) { const cur = todayChars(); if (!cur.includes(c)) store.set('today', { d: today(), c: cur + c }); }
+
+/* ---------- printable worksheet ---------- */
+const W = { txt: $('#wsTxt'), form: $('#wsForm'), grid: $('#wsGrid'), cols: $('#wsCols'), trace: $('#wsTrace'), rows: $('#wsRows'), steps: $('#wsSteps'), head: $('#wsHead') };
+const wsSaved = store.get('ws', {});
+for (const [k, el] of Object.entries(W)) {
+  if (k === 'txt') continue;
+  if (k in wsSaved) el.type === 'checkbox' ? el.checked = wsSaved[k] : el.value = wsSaved[k];
+  el.addEventListener('change', () => {
+    store.set('ws', Object.fromEntries(Object.entries(W).filter(([k2]) => k2 !== 'txt').map(([k2, e]) => [k2, e.type === 'checkbox' ? e.checked : e.value])));
+    sheet();
+  });
+}
+let wsTimer;
+W.txt.addEventListener('input', () => { clearTimeout(wsTimer); wsTimer = setTimeout(sheet, 500); });
+
+function guides(g) {
+  const c = 'stroke="#e2a3b3" stroke-width=".7" stroke-dasharray="3 2.5"';
+  if (g === 'nine') return [33.3, 66.7].map(v => `<line x1="${v}" y1="0" x2="${v}" y2="100" ${c}/><line x1="0" y1="${v}" x2="100" y2="${v}" ${c}/>`).join('');
+  let s = `<line x1="50" y1="0" x2="50" y2="100" ${c}/><line x1="0" y1="50" x2="100" y2="50" ${c}/>`;
+  if (g === 'rice') s += `<line x1="0" y1="0" x2="100" y2="100" ${c}/><line x1="100" y1="0" x2="0" y2="100" ${c}/>`;
+  return s;
+}
+const glyph = (d, col) => `<g transform="translate(7,7) scale(${(86 / 1024).toFixed(5)})"><g ${T}>${d.strokes.map(p => `<path d="${p}" fill="${col}"/>`).join('')}</g></g>`;
+function stepSvgs(d) {
+  return d.strokes.map((_, k) => `<svg viewBox="0 0 1024 1024"><g ${T}>${d.strokes.slice(0, k + 1).map((p, i) => `<path d="${p}" fill="${i === k ? '#8c1c3a' : '#222'}"/>`).join('')}</g></svg>`).join('');
+}
+
+async function sheet() {
+  const tok = ++S.wsToken;
+  const list = [...new Set([...W.txt.value].filter(c => /\p{Script=Han}/u.test(c)))].slice(0, 60);
+  const cols = +W.cols.value, trace = Math.min(+W.trace.value, cols - 1), rows = +W.rows.value, g = W.grid.value;
+  await tsReady;
+  const items = await Promise.all(list.map(async c => {
+    const p = pair(c), ch = W.form.value === 's' ? p.s : p.t;
+    try { return { c, ch, d: await load(ch) }; } catch (e) { return { c, ch, d: null }; }
+  }));
+  if (tok !== S.wsToken) return;
+  const gl = guides(g), empty = `<div class="cell"><svg viewBox="0 0 100 100">${gl}</svg></div>`;
+  const head = `<div class="sh"><div><small>聲動中文筆順網</small><h3>寫字練習單</h3></div>` +
+    (W.head.checked ? `<div class="fields">姓名<span></span>班級<span></span>日期<span></span></div>` : '') + '</div>';
+  const miss = items.filter(x => !x.d).map(x => x.ch);
+  const blocks = items.filter(x => x.d).map(({ ch, d }) => {
+    const e = TB[pair(ch).t], lv = e ? `・TBCL ${esc(e[0])}${esc(e[1])}` : '';
+    const first = `<div class="cell"><svg viewBox="0 0 100 100">${gl}${glyph(d, '#111')}</svg></div>` +
+      `<div class="cell"><svg viewBox="0 0 100 100">${gl}${glyph(d, '#cfcfcf')}</svg></div>`.repeat(trace) + empty.repeat(cols - 1 - trace);
+    const rowsHtml = [first, ...Array(rows - 1).fill(empty.repeat(cols))].map(r => `<div class="wrow" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${r}</div>`).join('');
+    return `<div class="blk"><div class="bh"><b>${esc(ch)}</b><span>${d.strokes.length} 畫${lv}</span>${W.steps.checked ? `<span class="stp">${stepSvgs(d)}</span>` : ''}</div>${rowsHtml}</div>`;
+  }).join('');
+  $('#sheet').innerHTML = head + (blocks || '<p class="miss">請在上面輸入要練習的字。</p>') +
+    (miss.length ? `<p class="miss">沒有筆順資料，未列入：${miss.map(esc).join('、')}</p>` : '');
+  $('#wsMsg').textContent = list.length ? `共 ${items.length - miss.length} 個字` : '';
+}
+S.wsToken = 0;
+
+function openWs() {
+  if (!W.txt.value.trim()) W.txt.value = S.chars.join('');
+  W.form.value = S.view === 's' ? 's' : W.form.value;
+  $('.wrap').hidden = true; $('#ws').hidden = false; scrollTo(0, 0); sheet();
+}
+$('#openWs').addEventListener('click', openWs);
+$('#wsClose').addEventListener('click', () => { $('#ws').hidden = true; $('.wrap').hidden = false; });
+$('#wsCur').addEventListener('click', () => { W.txt.value = S.chars.join(''); sheet(); });
+$('#wsToday').addEventListener('click', () => {
+  const t = todayChars();
+  if (!t) { $('#wsMsg').textContent = '今天這台電腦還沒有練過的字'; return; }
+  W.txt.value = t; sheet();
+});
+$('#wsPrint').addEventListener('click', () => {
+  if (window.self !== window.top) $('#wsMsg').textContent = '若沒有跳出列印視窗，請用網站網址直接開啟再列印';
+  try { window.print(); } catch (e) {}
+});
 
 setChars(store.get('text', '學习黑板'));
 }
