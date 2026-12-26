@@ -179,7 +179,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       </div>
       <div class="links">
         <button type="button" id="say">唸給我聽</button>
-        <a id="dict" href="https://www.moedict.tw/" target="_blank" rel="noopener">查字典</a>
+        <a id="dict" href="https://www.moedict.tw/" target="_blank" rel="noopener">繁體字典</a>
+        <a id="dictS" href="https://www.zdic.net/" target="_blank" rel="noopener">簡體字典</a>
       </div>
     </div>
     <div class="card">
@@ -407,6 +408,7 @@ async function render() {
   $('#same').textContent = `「${c}」繁體和簡體寫法一樣`;
   $('#bigCh').innerHTML = same ? esc(p.t) : `${esc(p.t)}<span>${esc(p.s)}</span>`;
   $('#dict').href = 'https://www.moedict.tw/' + encodeURIComponent(p.t);
+  $("#dictS").href = "https://www.zdic.net/hans/" + encodeURIComponent(p.s);
   $('#score').textContent = S.scores[c] ? '★'.repeat(S.scores[c]) : '還沒寫';
   showLevel();
   S.panels = kinds.map(k => makePanel(k, k === 't' ? p.t : p.s, p));
