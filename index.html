@@ -103,6 +103,8 @@ footer a{color:var(--gold)}
 .wsrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .wsrow .btn{min-height:40px;padding:4px 12px;font-size:14px}
 .wsnote{font-size:14px;color:var(--muted);margin:6px 0 0}
+.wsbar [hidden]{display:none}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .paper{overflow-x:auto}
 .sheet{background:#fff;color:#111;width:210mm;margin:0 auto;padding:12mm;box-shadow:0 4px 24px rgba(0,0,0,.35);font-family:"Noto Sans TC",sans-serif}
 .sh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #14254a;padding-bottom:3mm;margin-bottom:4mm}
@@ -219,11 +221,14 @@ footer a{color:var(--gold)}
       <label class="opt">姓名、日期欄<input type="checkbox" id="wsHead" checked></label>
     </div>
     <div class="wsrow">
-      <button class="btn main" type="button" id="wsPrint">列印／存成 PDF</button>
+      <button class="btn main" type="button" id="wsPdf">做成 PDF 檔</button>
+      <button class="btn" type="button" id="wsPrint">直接列印</button>
       <button class="btn" type="button" id="wsClose">回筆順練習</button>
       <span class="wsnote" id="wsMsg"></span>
     </div>
-    <p class="wsnote">要存成 PDF 發給學生：按「列印／存成 PDF」，在「目的地」或「印表機」選「另存為 PDF」（Mac 選左下角「PDF」），紙張 A4，再按「儲存」。</p>
+    <div class="wsrow" id="wsOut" aria-live="polite" hidden></div>
+    <p class="wsnote" id="wsApp" hidden></p>
+    <p class="wsnote">手機、平板請按「做成 PDF 檔」，再下載或分享給學生，也可以從 PDF 列印。電腦可以按「直接列印」，紙張選 A4。</p>
   </div>
   <div class="paper"><div class="sheet" id="sheet"></div></div>
 </div>
@@ -572,6 +577,8 @@ async function sheet() {
   }).join('');
   $('#sheet').innerHTML = head + (blocks || '<p class="miss">請在上面輸入要練習的字。</p>') +
     (miss.length ? `<p class="miss">沒有筆順資料，未列入：${miss.map(esc).join('、')}</p>` : '');
+  S.wsData = { items: items.filter(x => x.d), cols, trace, rows, g, steps: W.steps.checked, head: W.head.checked };
+  clearPdf();
   $('#wsMsg').textContent = list.length ? `共 ${items.length - miss.length} 個字` : '';
 }
 S.wsToken = 0;
@@ -589,10 +596,131 @@ $('#wsToday').addEventListener('click', () => {
   if (!t) { $('#wsMsg').textContent = '今天這台電腦還沒有練過的字'; return; }
   W.txt.value = t; sheet();
 });
+
+/* ---------- worksheet as a real PDF file (works on phones, where window.print is often missing) ---------- */
+const wsName = () => {
+  const cs = [...new Set([...W.txt.value].filter(c => /\p{Script=Han}/u.test(c)))].slice(0, 8).join('');
+  return '寫字練習單' + (cs ? '_' + cs : '');
+};
+let pdfUrl = null;
+function clearPdf() {
+  $('#wsOut').hidden = true; $('#wsOut').innerHTML = '';
+  if (pdfUrl) { URL.revokeObjectURL(pdfUrl); pdfUrl = null; }
+}
+async function drawPages(D) {
+  const K = 200 / 25.4, PW = 210, PH = 297, M = 12, CW = PW - 2 * M, cell = CW / D.cols; // K = pixels per mm at 200 dpi
+  const kai = '"LXGW WenKai TC",serif', sans = '"Noto Sans TC",sans-serif';
+  await Promise.all([document.fonts.load('700 40px ' + kai, '寫字練習單'), document.fonts.load('700 20px ' + sans, '聲動中文筆順網'),
+    document.fonts.load('400 20px ' + sans, '姓名班級日期畫基礎進階精熟第級TBCL・*0123456789')]).catch(() => {});
+  const cv = document.createElement('canvas'); cv.width = Math.round(PW * K); cv.height = Math.round(PH * K);
+  const x = cv.getContext('2d'), pages = [];
+  const reset = () => x.setTransform(1, 0, 0, 1, 0, 0);
+  const line = (x1, y1, x2, y2, w, col, dash) => { x.strokeStyle = col; x.lineWidth = w * K; x.setLineDash(dash ? dash.map(v => v * K) : []); x.beginPath(); x.moveTo(x1 * K, y1 * K); x.lineTo(x2 * K, y2 * K); x.stroke(); };
+  const text = (t, tx, ty, mm, col, font, w) => { x.font = `${w} ${mm * K}px ${font}`; x.fillStyle = col; x.fillText(t, tx * K, ty * K); return x.measureText(t).width / K; };
+  // strokes use a 1024 box with y pointing up from 900
+  const strokes = (ps, bx, by, size, col) => { const f = size * K / 1024; x.setTransform(f, 0, 0, -f, bx * K, by * K + 900 * f); ps.forEach((p, i) => { x.fillStyle = typeof col === 'function' ? col(i) : col; x.fill(p); }); reset(); };
+  const blank = () => { reset(); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); };
+  const flush = async () => {
+    const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
+    if (!b) throw new Error('canvas');
+    pages.push(new Uint8Array(await b.arrayBuffer()));
+  };
+  blank();
+  let y = M;
+  text('聲動中文筆順網', M, y + 3.2, 3.2, '#8c1c3a', sans, 700);
+  text('寫字練習單', M, y + 10.4, 7, '#14254a', kai, 700);
+  if (D.head) ['姓名', '班級', '日期'].forEach((t, i) => { const fx = M + CW - 120 + i * 41; text(t, fx, y + 10, 3.9, '#111', sans, 400); line(fx + 10, y + 10.8, fx + 38, y + 10.8, .25, '#333'); });
+  line(M, y + 13.5, M + CW, y + 13.5, .5, '#14254a');
+  y += 18;
+  for (const { ch, d } of D.items) {
+    const ps = d.strokes.map(p => new Path2D(p)), n = ps.length, e = TB[pair(ch).t];
+    const label = `${n} 畫${e ? `・TBCL ${e[0]}${e[1]}` : ''}`;
+    x.font = `400 ${3.35 * K}px ${sans}`;
+    const after = 12 + x.measureText(label).width / K + 3, SW = 7.5, SG = 1;
+    const inline = after + n * (SW + SG) - SG <= CW, per = Math.floor((CW + SG) / (SW + SG));
+    const stepRows = D.steps && !inline ? Math.ceil(n / per) : 0;
+    const hh = 9 + stepRows * (SW + SG) + 1.5, bh = hh + D.rows * cell;
+    if (y + bh > PH - M + .01) { await flush(); blank(); y = M; }
+    strokes(ps, M + .63, y + .63, 7.74, '#111');
+    text(label, M + 12, y + 5.8, 3.35, '#444', sans, 400);
+    if (D.steps) for (let k = 0; k < n; k++) {
+      const sx = inline ? M + after + k * (SW + SG) : M + (k % per) * (SW + SG), sy = inline ? y + .75 : y + 9.5 + Math.floor(k / per) * (SW + SG);
+      x.setLineDash([]); x.strokeStyle = '#e2b4c1'; x.lineWidth = .3 * K; x.strokeRect(sx * K, sy * K, SW * K, SW * K);
+      strokes(ps.slice(0, k + 1), sx, sy, SW, i => i === k ? '#8c1c3a' : '#222');
+    }
+    const top = y + hh;
+    for (let r = 0; r < D.rows; r++) for (let c = 0; c < D.cols; c++) {
+      const cx = M + c * cell, cy = top + r * cell, G = (a, b, a2, b2) => line(cx + a * cell, cy + b * cell, cx + a2 * cell, cy + b2 * cell, .13, '#e2a3b3', [.55, .46]);
+      if (D.g === 'nine') [1 / 3, 2 / 3].forEach(v => { G(v, 0, v, 1); G(0, v, 1, v); });
+      else { G(.5, 0, .5, 1); G(0, .5, 1, .5); if (D.g === 'rice') { G(0, 0, 1, 1); G(1, 0, 0, 1); } }
+      if (r === 0 && c <= D.trace) strokes(ps, cx + .07 * cell, cy + .07 * cell, .86 * cell, c ? '#cfcfcf' : '#111');
+    }
+    for (let r = 0; r <= D.rows; r++) line(M - .2, top + r * cell, M + CW + .2, top + r * cell, .4, '#8c1c3a');
+    for (let c = 0; c <= D.cols; c++) line(M + c * cell, top, M + c * cell, top + D.rows * cell, .4, '#8c1c3a');
+    y += bh + 4;
+  }
+  await flush();
+  const size = [cv.width, cv.height]; cv.width = cv.height = 0; // free memory on phones
+  return { pages, size };
+}
+function buildPdf({ pages, size }) {
+  const enc = new TextEncoder(), parts = [], off = []; let len = 0;
+  const put = v => { const b = typeof v === 'string' ? enc.encode(v) : v; parts.push(b); len += b.length; };
+  const obj = (i, f) => { off[i] = len; put(`${i} 0 obj\n`); f(); put('\nendobj\n'); };
+  const A4 = [595.28, 841.89], n = pages.length;
+  put('%PDF-1.4\n');
+  obj(1, () => put('<</Type/Catalog/Pages 2 0 R>>'));
+  obj(2, () => put(`<</Type/Pages/Count ${n}/Kids[${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`));
+  pages.forEach((jpg, i) => {
+    const p = 3 + i * 3, c = `q ${A4[0]} 0 0 ${A4[1]} 0 0 cm /I Do Q`;
+    obj(p, () => put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${A4.join(' ')}]/Resources<</XObject<</I ${p + 2} 0 R>>>>/Contents ${p + 1} 0 R>>`));
+    obj(p + 1, () => put(`<</Length ${c.length}>>\nstream\n${c}\nendstream`));
+    obj(p + 2, () => { put(`<</Type/XObject/Subtype/Image/Width ${size[0]}/Height ${size[1]}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`); put(jpg); put('\nendstream'); });
+  });
+  const x = len, total = 3 + n * 3;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n` + Array.from({ length: total - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<</Size ${total}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+$('#wsPdf').addEventListener('click', async () => {
+  const btn = $('#wsPdf'), msg = $('#wsMsg');
+  btn.disabled = true; clearTimeout(wsTimer);
+  try {
+    await sheet();
+    if (!S.wsData || !S.wsData.items.length) { msg.textContent = '請先輸入要練習的字'; return; }
+    msg.textContent = '正在做 PDF，請稍等…';
+    const tok = S.wsToken, r = await drawPages(S.wsData), blob = buildPdf(r), name = wsName() + '.pdf';
+    if (tok !== S.wsToken) return; // settings changed while drawing
+    clearPdf(); pdfUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.className = 'btn gold'; a.href = pdfUrl; a.download = name; a.textContent = '下載 PDF';
+    $('#wsOut').append(a);
+    let file = null; try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn gold'; b.textContent = '分享／傳給學生';
+      b.onclick = () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') msg.textContent = '這個瀏覽器不能分享，請改按「下載 PDF」'; });
+      $('#wsOut').append(b);
+    }
+    $('#wsOut').hidden = false;
+    msg.textContent = `PDF 做好了，共 ${r.pages.length} 頁`;
+  } catch (e) { msg.textContent = 'PDF 沒有做成功，請減少字數再試一次'; }
+  finally { btn.disabled = false; }
+});
+/* browsers inside LINE, Facebook… often block both printing and downloads */
+{
+  const ua = navigator.userAgent, isLine = /\bLine\//i.test(ua), inApp = isLine || /FBAN|FBAV|FB_IAB|Instagram|MicroMessenger/i.test(ua);
+  if (inApp) {
+    const el = $('#wsApp'); el.hidden = false; el.style.color = 'var(--red)'; el.style.fontWeight = 700;
+    el.textContent = '你現在是在 App 裡面看網頁，可能不能下載或列印。';
+    if (isLine) { const a = document.createElement('a'); a.textContent = '按這裡改用手機瀏覽器開啟'; a.style.color = 'inherit';
+      a.href = '#'; a.onclick = () => { a.href = location.pathname + '?openExternalBrowser=1&ws=1&c=' + encodeURIComponent(W.txt.value.trim()); }; el.append(a); }
+    else el.append('請按右上角選單，選「在瀏覽器中開啟」。');
+  }
+  if (inApp || typeof window.print !== 'function') $('#wsPrint').hidden = true;
+}
 $('#wsPrint').addEventListener('click', () => {
   if (window.self !== window.top) $('#wsMsg').textContent = '若沒有跳出列印視窗，請用網站網址直接開啟再列印';
-  const old = document.title, cs = [...new Set([...W.txt.value].filter(c => /\p{Script=Han}/u.test(c)))].slice(0, 8).join('');
-  document.title = '寫字練習單' + (cs ? '_' + cs : '');
+  const old = document.title;
+  document.title = wsName();
   addEventListener('afterprint', () => { document.title = old; }, { once: true });
   try { window.print(); } catch (e) { document.title = old; }
 });
@@ -601,6 +729,7 @@ $('#wsPrint').addEventListener('click', () => {
 const QS = new URLSearchParams(location.search);
 if (['t', 's', 'ts'].includes(QS.get('v'))) S.view = QS.get('v');
 setChars(QS.get('c') || store.get('text', '學习黑板'));
+if (QS.get('ws') === '1') openWs();
 }
 </script>
 </body>
